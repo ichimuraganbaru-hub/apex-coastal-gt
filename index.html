@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>APEX COASTAL GT — リアル3Dレーシング</title>
+  <meta name="description" content="海岸線＆山岳トンネルを駆け抜けるスマートフォン・タッチ対応リアル3Dレーシングゲーム。厳選6車種収録。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e63946'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-family='sans-serif' font-weight='900' font-style='italic' font-size='30' fill='white'%3EGT%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app-viewport">
+    <!-- 3D WebGL Viewport -->
+    <div id="canvas-container" aria-label="3Dレース画面"></div>
+
+    <!-- Initial Shader & World Loader -->
+    <div id="loading-overlay" class="overlay-screen active">
+      <div class="loader-box">
+        <p class="loader-tag">PBR RENDERING ENGINE // HIGH-POLY SPEC</p>
+        <h1 class="loader-title">APEX COASTAL <span>GT</span></h1>
+        <div class="loader-bar-track">
+          <div id="loader-bar-fill" class="loader-bar-fill"></div>
+        </div>
+        <p id="loader-status" class="loader-status">ハイポリゴン車体と海岸線サーキットを構築中...</p>
+      </div>
+    </div>
+
+    <!-- 1. SHOWROOM / GARAGE SCREEN -->
+    <section id="garage-screen" class="ui-layer hidden" aria-label="ガレージ・マシン選択">
+      <header class="garage-topbar">
+        <div class="brand-lockup">
+          <span class="brand-mark">GT</span>
+          <div>
+            <div class="brand-title">APEX COASTAL GT</div>
+            <div class="brand-sub">海岸線＆山岳ワインディングサーキット // 全6車種</div>
+          </div>
+        </div>
+        <div class="garage-top-actions">
+          <button id="btn-garage-time" class="chip-btn" type="button" title="時間帯ライティング切替">
+            <span class="chip-label">時間帯:</span>
+            <strong id="label-garage-time">夕景ゴールデン</strong>
+          </button>
+          <button id="btn-garage-control" class="chip-btn" type="button" title="スマホ操作モード切替">
+            <span class="chip-label">操作:</span>
+            <strong id="label-garage-control">ボタン＋ペダル</strong>
+          </button>
+          <button id="btn-garage-laps" class="chip-btn" type="button" title="周回数切替">
+            <span class="chip-label">周回:</span>
+            <strong id="label-garage-laps">3 LAPS</strong>
+          </button>
+          <button id="btn-fullscreen" class="chip-btn" type="button" title="全画面表示">
+            <strong>⛶ 全画面</strong>
+          </button>
+        </div>
+      </header>
+
+      <div class="orbit-hint">スワイプ／ドラッグで車両を360°確認</div>
+
+      <!-- Vehicle Spec & Selection Panel -->
+      <div class="garage-bottom-layout">
+        <aside class="car-spec-panel">
+          <div class="car-header-compact">
+            <div>
+              <div class="car-origin-tag" id="car-origin">JAPAN // AWD 3.8L V6 TT</div>
+              <h2 class="car-name-heading" id="car-name">N-GTR R36 APEX</h2>
+            </div>
+          </div>
+          <p class="car-desc-text" id="car-desc">圧倒的なトラクションを誇る4WDツインターボ。</p>
+
+          <div class="stat-grid">
+            <div class="stat-row">
+              <span class="stat-label">最高速度</span>
+              <div class="stat-track"><div id="stat-bar-speed" class="stat-fill"></div></div>
+              <span id="stat-val-speed" class="stat-val">322 km/h</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">加速性能</span>
+              <div class="stat-track"><div id="stat-bar-accel" class="stat-fill"></div></div>
+              <span id="stat-val-accel" class="stat-val">9.2</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">旋回性能</span>
+              <div class="stat-track"><div id="stat-bar-handling" class="stat-fill"></div></div>
+              <span id="stat-val-handling" class="stat-val">9.0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">ニトロ</span>
+              <div class="stat-track"><div id="stat-bar-nitro" class="stat-fill"></div></div>
+              <span id="stat-val-nitro" class="stat-val">8.9</span>
+            </div>
+          </div>
+
+          <div class="paint-row">
+            <span class="paint-label">塗装:</span>
+            <div id="paint-swatches" class="paint-swatches"></div>
+          </div>
+        </aside>
+
+        <div class="garage-selector-dock">
+          <div id="car-roster-strip" class="car-roster-strip" role="tablist" aria-label="車種リスト"></div>
+          <button id="btn-start-race" class="start-race-btn" type="button">
+            <span class="start-race-main">RACE START</span>
+            <span class="start-race-sub">このマシンで出走する ▶</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. IN-RACE HUD & MULTI-TOUCH CONTROLS -->
+    <section id="race-screen" class="ui-layer hidden" aria-label="レースHUD">
+      <!-- Top HUD Bar -->
+      <div class="hud-top-bar">
+        <div class="hud-minimap-card">
+          <canvas id="minimap-canvas" width="128" height="96"></canvas>
+          <div class="sector-badge" id="hud-sector-name">SEASIDE STRAIGHT</div>
+        </div>
+
+        <div class="hud-race-telemetry">
+          <div class="telemetry-block rank-block">
+            <span class="tel-caption">POS</span>
+            <div class="tel-rank"><strong id="hud-pos">6</strong><small>/6位</small></div>
+          </div>
+          <div class="telemetry-divider"></div>
+          <div class="telemetry-block">
+            <span class="tel-caption">LAP</span>
+            <div class="tel-value"><strong id="hud-lap">1</strong><small id="hud-lap-total">/3</small></div>
+          </div>
+          <div class="telemetry-divider time-divider"></div>
+          <div class="telemetry-block time-block">
+            <span class="tel-caption">TIME / BEST</span>
+            <div class="tel-time" id="hud-time">00:00.00</div>
+            <div class="tel-best" id="hud-best">BEST --:--.--</div>
+          </div>
+        </div>
+
+        <div class="hud-quick-controls">
+          <button id="btn-hud-steer-mode" class="hud-icon-btn" type="button" title="操作モード切替">
+            <span id="hud-steer-mode-label">操作: ボタン</span>
+          </button>
+          <button id="btn-hud-camera" class="hud-icon-btn" type="button" title="カメラ視点切替">
+            <span id="hud-camera-label">視点: チェイス</span>
+          </button>
+          <button id="btn-hud-sound" class="hud-icon-btn icon-only" type="button" title="サウンド切替">
+            🔊
+          </button>
+          <button id="btn-hud-settings" class="hud-icon-btn icon-only" type="button" title="設定・ポーズ">
+            ⚙
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Countdown & Dynamic Status Toast -->
+      <div id="race-center-banner" class="race-center-banner hidden">3</div>
+      <div id="race-toast" class="race-toast hidden">TUNNEL // HEADLIGHTS AUTO ON</div>
+
+      <!-- Bottom-Center Speedometer, Gear, RPM Shift Lights & Nitro Bar -->
+      <div class="hud-speed-cluster">
+        <div id="rpm-led-strip" class="rpm-led-strip">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="speed-main-row">
+          <div class="gear-box" id="hud-gear">1</div>
+          <div class="speed-readout">
+            <span id="hud-speed" class="speed-digits">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+        </div>
+        <div class="nitro-meter-wrap">
+          <span class="nitro-tag">N2O</span>
+          <div class="nitro-bar-bg">
+            <div class="nitro-threshold-tick" title="35%以上で噴射可能"></div>
+            <div id="hud-nitro-fill" class="nitro-bar-fill"></div>
+          </div>
+          <span id="hud-nitro-pct" class="nitro-pct">50%</span>
+        </div>
+      </div>
+
+      <!-- Smartphone Multi-Touch Controls Layer -->
+      <div class="touch-controls-layer">
+        <!-- Left Hand: Mode A = Left/Right Steering Buttons -->
+        <div id="steer-buttons-zone" class="steer-buttons-zone">
+          <div id="btn-touch-left" class="touch-steer-btn" data-dir="-1" role="button" aria-label="左ステアリング">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </div>
+          <div id="btn-touch-right" class="touch-steer-btn" data-dir="1" role="button" aria-label="右ステアリング">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </div>
+
+        <!-- Left Hand: Mode B = Virtual Steering Wheel -->
+        <div id="steer-wheel-zone" class="steer-wheel-zone hidden" aria-label="仮想ステアリングホイール">
+          <div class="wheel-outer-guide">
+            <div id="virtual-wheel-graphic" class="virtual-wheel-graphic">
+              <div class="wheel-top-marker"></div>
+              <div class="wheel-spoke spoke-left"></div>
+              <div class="wheel-spoke spoke-right"></div>
+              <div class="wheel-spoke spoke-bottom"></div>
+              <div class="wheel-hub">GT</div>
+            </div>
+          </div>
+          <span class="wheel-caption">左右ドラッグで操舵</span>
+        </div>
+
+        <!-- Right Hand: Clear 3-State Nitro Button + Brake/Drift & Accel Pedals -->
+        <div class="pedals-zone">
+          <div id="btn-touch-nitro" class="touch-nitro-btn state-ready" role="button" aria-label="ニトロブースト">
+            <div id="nitro-btn-fill" class="nitro-btn-fill" style="width: 50%"></div>
+            <div class="nitro-btn-content">
+              <span id="nitro-btn-title" class="nitro-btn-title">⚡ NITRO</span>
+              <span id="nitro-btn-state" class="nitro-btn-sub">噴射OK! TAP</span>
+            </div>
+          </div>
+          <div class="pedals-row">
+            <div id="btn-touch-brake" class="touch-pedal-btn brake-pedal" role="button" aria-label="ブレーキ・ドリフト">
+              <span class="pedal-label">BRAKE</span>
+              <span class="pedal-sub">DRIFT</span>
+            </div>
+            <div id="btn-touch-accel" class="touch-pedal-btn accel-pedal" role="button" aria-label="アクセル">
+              <span class="pedal-label">ACCEL</span>
+              <span class="pedal-sub-green">アクセル</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SETTINGS / PAUSE MODAL -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="settings-title">レース＆操作設定</h2>
+          <button id="btn-close-settings" class="modal-close-btn" type="button">✕</button>
+        </div>
+
+        <div class="settings-body">
+          <div class="setting-group">
+            <label class="setting-label">スマホ操作スタイル</label>
+            <div class="segmented-control">
+              <button id="opt-ctrl-buttons" class="seg-btn active" type="button">左右ボタン＋ペダル</button>
+              <button id="opt-ctrl-wheel" class="seg-btn" type="button">仮想ステアリング</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="slider-sensitivity">ステアリング感度: <strong id="val-sensitivity">100%</strong></label>
+            <input id="slider-sensitivity" type="range" min="65" max="145" value="100" />
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">時間帯・環境ライティング</label>
+            <div class="segmented-control">
+              <button id="opt-time-sunset" class="seg-btn active" type="button">夕景ゴールデン</button>
+              <button id="opt-time-noon" class="seg-btn" type="button">快晴コースト</button>
+              <button id="opt-time-night" class="seg-btn" type="button">トワイライト</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">グラフィック品質 (PBR / Bloom)</label>
+            <div class="segmented-control">
+              <button id="opt-gfx-ultra" class="seg-btn active" type="button">ULTRA (高画質)</button>
+              <button id="opt-gfx-perf" class="seg-btn" type="button">60FPS 軽量</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-resume-race" class="action-btn primary" type="button">レースに戻る</button>
+          <button id="btn-restart-race" class="action-btn secondary" type="button">リスタート</button>
+          <button id="btn-back-garage" class="action-btn ghost" type="button">マシン選択(ガレージ)へ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. RACE FINISH / PODIUM LEADERBOARD MODAL -->
+    <div id="results-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
+      <div class="modal-card results-card">
+        <div class="results-header">
+          <span id="results-badge" class="results-badge">FINISH</span>
+          <h2 id="results-title" class="results-rank-heading">第1位 優勝！</h2>
+          <p id="results-summary" class="results-summary">TOTAL 02:18.42 // BEST LAP 00:44.91</p>
+        </div>
+        <div id="results-table" class="results-table"></div>
+        <div class="modal-actions">
+          <button id="btn-results-retry" class="action-btn primary" type="button">もう一度レースする</button>
+          <button id="btn-results-garage" class="action-btn secondary" type="button">別の車種を選ぶ (ガレージ)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
